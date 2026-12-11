@@ -8,14 +8,14 @@ Open `dist/index.html` or run `node preview.cjs` and visit <http://127.0.0.1:417
 
 **Stage 6.** Learners choose a meaning for the outlined sign. The checker evaluates only the selected meaning. Choosing Water produces: “Water fits the ripples beside the outlined sign. Look again at the outlined sign with a loop and crossbar.” This response distinguishes recognizing a nearby sign from identifying the target. There is no partial score or evaluation of a written explanation.
 
-**Final activity.** Two ungraded photographs ask learners to apply the same skills to carved signs. Revealing the clues adds outlines to the photograph already on screen. Returning to the original removes the evidence marks while retaining the target on the second card. The stable crop lets learners compare their own observation with a specific carving. The second reveal circles the pillar and the paired eyes. The two cards lead directly to the three museum collections. No answer is collected and viewing either side does not award progress.
+**Final activity.** Two ungraded photographs ask learners to apply the same skills to carved signs. Revealing the clues adds outlines to the photograph already on screen. Returning to the original removes the evidence marks while retaining the target on the second card. The stable crop lets learners compare their own observation with a specific carving. On the Narmer Palette the second reveal circles the chisel below the catfish. The two cards lead directly to the three museum collections. No answer is collected and viewing either side does not award progress.
 
 ## Photographs and interpretation
 
-Both locally stored details come from [The Met Open Access collection (CC0)](https://www.metmuseum.org/hubs/open-access). The overlays are part of the interface.
+Both photographs are stored locally. The overlays are part of the interface.
 
-- [Stela of the Steward Mentuwoser, 12.184](https://www.metmuseum.org/art/collection/search/544320). The museum identifies the date at the right end of the uppermost line. The first card marks that starting edge, outlines a bird facing it, and traces the reading direction with a leftward arrow. [Source photograph](https://images.metmuseum.org/CRDImages/eg/original/DP322064.jpg), cropped to the first two lines.
-- [Scarab Inscribed with Hieroglyphs, 20.1.23](https://www.metmuseum.org/art/collection/search/545701). The museum identifies the ankh, djed-pillar, and paired wedjat-eyes and describes the protective role of the composition. [Source photograph](https://images.metmuseum.org/CRDImages/eg/web-large/20.1.23_EGDP018792.jpg), cropped and rotated to display the ankhs upright.
+- [Stela of the Steward Mentuwoser, 12.184](https://www.metmuseum.org/art/collection/search/544320). The photograph is from The Met Open Access (CC0). The museum identifies the date at the right end of the uppermost line. The first card marks that starting edge, outlines a bird facing it, and traces the reading direction with a leftward arrow. [Source photograph](https://images.metmuseum.org/CRDImages/eg/original/DP322064.jpg), cropped to the first two lines.
+- [Narmer Palette, Egyptian Museum, Cairo](https://egyptianmuseumcairo.eg/artefacts/narmer-palette-collection/). The catfish and chisel write the royal name inside its palace-shaped frame, as explained by [Egyptologist Amy Calvert at Smarthistory](https://smarthistory.org/palette-of-king-narmer/). The [photographic detail](https://commons.wikimedia.org/wiki/File:Narmer_Palette_verso_serekh.png) is marked public domain. The front outlines the fish and the reveal circles the chisel.
 
 ## Browser checks
 

@@ -73,7 +73,7 @@ function renderMuseums() {
       <h1>Read a real inscription.</h1>
       ${photoCards()}
       <h2>Explore the collections.</h2>
-      <p>Look for another inscription in one of these collections.</p>
+      <p>Choose another inscription. Can you find a visual clue that tells you where to begin reading?</p>
       <nav class="collection-links" aria-label="Museum collections">
         ${museums.map(m=>`<a href="${m.url}" target="_blank" rel="noopener noreferrer">${m.name} · ${m.city}</a>`).join('')}
       </nav>

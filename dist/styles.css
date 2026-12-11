@@ -80,3 +80,5 @@
 .plate .clue-overlay ellipse,.plate .reading-arrow{stroke:#ffdf62;stroke-width:2.5px;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 1.5px #231907)}
 .plate .reading-arrow{stroke-linecap:round;stroke-linejoin:round}
 .collection-links{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;margin-bottom:1rem}.collection-links a{display:inline-flex;align-items:center;min-height:44px;color:var(--purple);text-underline-offset:.2em}
+
+.photo-card figure figcaption{padding:.85rem 0 0;font-size:1rem;color:var(--ink);line-height:1.5}.photo-card .object-record{text-underline-offset:.2em}

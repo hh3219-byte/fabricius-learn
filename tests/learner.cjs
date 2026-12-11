@@ -33,22 +33,22 @@ const path=require('node:path');
  const mobile=await context.newPage();await mobile.goto(page.url());await mobile.locator('[data-lesson="6"]').tap();
  for(const [mode,p] of [['mouse',page],['keyboard',page],['touch',mobile]]){
   const cards=p.locator('.photo-card');assert.equal(await cards.count(),2);
-  for(const [i,id] of ['544320','545701'].entries()){
+  for(const [i,id] of ['544320.jpg','narmer.png'].entries()){
    const card=cards.nth(i),button=card.locator('.reveal'),img=card.locator('img'),overlay=card.locator('.clue-overlay');
    assert.ok(await img.evaluate(el=>el.complete&&el.naturalWidth>0));
-   const file=await img.getAttribute('src');
+   const file=await img.getAttribute('src');assert.equal(file,'photos/'+id);assert.ok(await card.locator('figcaption .object-record').isVisible());assert.ok((await card.locator('figcaption').innerText()).includes(i?'Egyptian Museum · Cairo':'The Met · New York'));
    for(const show of [true,false]){
     if(mode==='keyboard'){await button.focus();await button.press(show?'Space':'Enter')}else if(mode==='touch')await button.tap();else await button.click();
     assert.equal(await button.getAttribute('aria-expanded'),String(show));assert.equal(await overlay.isVisible(),show);
     assert.equal(await card.locator('[id^="clues-"]').isVisible(),show);assert.equal(await img.getAttribute('src'),file);
     const aligned=await img.evaluate(el=>{const a=el.getBoundingClientRect(),b=el.nextElementSibling.getBoundingClientRect();return ['width','height','x','y'].every(k=>Math.abs(a[k]-b[k])<1)});
-    assert.ok(aligned);assert.equal(await card.locator('a').getAttribute('href'),'https://www.metmuseum.org/art/collection/search/'+id);
+    assert.ok(aligned);assert.equal(await card.locator('.object-record').getAttribute('href'),i?'https://egyptianmuseumcairo.eg/artefacts/narmer-palette-collection/':'https://www.metmuseum.org/art/collection/search/544320');
    }
   }
  }
  assert.equal(await page.locator('[data-section]').count(),7);
  assert.equal(await page.locator('.clue-overlay path.reading-arrow').count(),1);
- assert.equal(await page.locator('.clue-overlay ellipse').count(),2);
+ assert.equal(await page.locator('.clue-overlay ellipse').count(),1);
  assert.deepEqual(await page.locator('.collection-links a').evaluateAll(els=>els.map(el=>el.href)),['https://www.metmuseum.org/art/collection','https://collections.vam.ac.uk/','https://egyptianmuseumcairo.eg/the-collection/']);
  assert.equal(await page.locator('[data-museum]').count(),0);
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('fabricius-learn-progress')).includes(6)),false);
