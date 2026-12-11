@@ -67,13 +67,20 @@ const path=require('node:path');
      assert.ok(await img.evaluate(el=>{const a=el.getBoundingClientRect(),b=el.nextElementSibling.getBoundingClientRect();return ['width','height','x','y'].every(k=>Math.abs(a[k]-b[k])<1)}));
     }
    }
-   await activate(p.locator('#back-museums'),true);assert.ok(await p.locator('[data-museum]').nth(k).evaluate(el=>el===document.activeElement));
+   await activate(p.locator(k%2===0?'#choose-museum':'#back-museums'),true);assert.ok(await p.locator('[data-museum]').nth(k).evaluate(el=>el===document.activeElement));
   }
  }
  assert.equal(await page.locator('[data-section]').count(),7);
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('fabricius-learn-progress')).includes(6)),false);
  await page.locator('[data-museum]').first().click();
  await page.locator('#finish-museums').click();
+ assert.ok(await page.evaluate(()=>JSON.parse(localStorage.getItem('fabricius-learn-progress')).includes(6)));
+ await page.locator('#more-museums').click();
+ await page.locator('[data-museum]').nth(2).click();
+ assert.equal(await page.locator('#museum-heading').innerText(),'Egyptian Museum');
+ await page.locator('[data-section="6"]').click();
+ await page.locator('[data-museum]').nth(1).click();
+ assert.equal(await page.locator('#museum-heading').innerText(),'Victoria and Albert Museum');
  assert.ok(await page.evaluate(()=>JSON.parse(localStorage.getItem('fabricius-learn-progress')).includes(6)));
  assert.deepEqual(errors,[]);console.log('PASS: both row orientations × four outcomes, three meanings, all three entrances, return navigation, and all six photo cards by mouse, keyboard and emulated touch, stable overlays and source URLs.');
  }finally{await browser.close()}

@@ -74,7 +74,7 @@ function renderMuseums(selected=null){
     <h1 tabindex="-1" id="museum-heading">${museum.name}</h1>${photoCards(museum)}
     <h2>Explore the collection.</h2><p>Choose another inscription. Can you find a visual clue that tells you where to begin reading?</p>
     <nav class="collection-links" aria-label="Museum collection"><a href="${museum.url}" target="_blank" rel="noopener noreferrer">${museum.name} · ${museum.city}</a></nav>
-    <button class="primary museum-finish" id="finish-museums">Finish journey</button>`:'';
+    <div class="museum-actions"><button class="primary" id="choose-museum">Choose another museum</button><button class="quiet" id="finish-museums">Finish journey</button></div>`:'';
   app.innerHTML=`<div class="workspace museum-workspace">${sectionNavigation()}<div class="eyebrow">Stage 07 · Museums</div>${museum?activity:entrance}</div>`;
   bindSectionNavigation();
   $('#all-lessons').onclick=home;
@@ -85,17 +85,19 @@ function renderMuseums(selected=null){
     return;
   }
   bindPhotoCards();
-  $('#back-museums').onclick=()=>{renderMuseums();app.querySelector('[data-museum="'+selected+'"]').focus();window.scrollTo({top:0})};
+  const returnToMuseums=()=>{renderMuseums();app.querySelector('[data-museum="'+selected+'"]').focus();window.scrollTo({top:0})};
+  $('#back-museums').onclick=returnToMuseums;
+  $('#choose-museum').onclick=returnToMuseums;
   $('#finish-museums').onclick=()=>{
     if(!progress.includes(museumStageIndex)){progress.push(museumStageIndex);save()}
-    complete();window.scrollTo({top:0});
+    complete(returnToMuseums);window.scrollTo({top:0});
   };
 }
 function bindSectionNavigation() {
   app.querySelectorAll('[data-section]').forEach(button => {
     button.onclick = () => {
       const index = Number(button.dataset.section);
-      if (index === current) return;
+      if (index === current && !(index === museumStageIndex && $('#back-museums'))) return;
       openLesson(index);
       app.querySelector('.lesson-sections [aria-current]').focus({ preventScroll: true });
     };
@@ -122,6 +124,6 @@ $('#undo').onclick=()=>{strokes.pop();paint()};$('#clear').onclick=()=>{strokes=
 const reveal=()=>{memorizing=false;$('.memorize')?.remove();$('#check-drawing').disabled=false;showGuide=false;paint()};if($('#ready'))$('#ready').onclick=reveal;
 if($('#peek'))$('#peek').onclick=()=>{showGuide=!showGuide;$('#peek').textContent=showGuide?'Hide guide':'Look again';paint()};
 $('#check-drawing').onclick=()=>{const length=strokes.reduce((t,s)=>t+s.slice(1).reduce((v,p,i)=>v+Math.hypot(p.x-s[i].x,p.y-s[i].y),0),0);if(length<35){setFeedback('Add some lines to your drawing, then check it again.',false);return}const targetCanvas=document.createElement('canvas');targetCanvas.width=600;targetCanvas.height=340;const tc=targetCanvas.getContext('2d');if(current===3){target=new Path2D('M100 125 L100 185 M55 106 L145 106')}base(tc,'#000',20);const mask=tc.getImageData(0,0,600,340).data;const inkCanvas=document.createElement('canvas');inkCanvas.width=600;inkCanvas.height=340;const ic=inkCanvas.getContext('2d');ic.lineWidth=22;ic.lineCap='round';ic.lineJoin='round';for(const s of strokes){ic.beginPath();s.forEach((p,i)=>i?ic.lineTo(p.x,p.y):ic.moveTo(p.x,p.y));ic.stroke()}const ink=ic.getImageData(0,0,600,340).data;let total=0,hit=0,drawn=0;for(let n=3;n<mask.length;n+=4){if(mask[n]>30){total++;if(ink[n]>30)hit++}if(ink[n]>30)drawn++}const recall=hit/Math.max(total,1),precision=hit/Math.max(drawn,1),score=Math.round(100*(recall*.72+precision*.28));const ok=recall>.45&&precision>.25;if(ok)mark();setFeedback(`${ok?'The key lines are in place.':'Try following the shape more closely.'} Shape match: <b>${score}%</b>. ${current===1?'Use “Look again” if you need a reminder.':'Aim for the loop, stem, and crossbar.'} <span style="display:block;font-size:11px;color:var(--muted);margin-top:6px">Local guide comparison · practice feedback, not AI recognition</span>`,ok);target=new Path2D(paths[current===1?'reed':'ankh'])};paint()}
-function complete(){app.innerHTML=`<section class="completion"><div class="big">𓋹</div><div class="eyebrow" style="justify-content:center">${progress.length===stages.length?'Journey complete':'Your journey so far'}</div><h1>A new way to see the past.</h1><p>You’ve completed ${progress.length} of ${stages.length} stages. Keep looking closely: every line can be a clue to a sound, an object, or a story from ancient Egypt.</p><button class="primary" id="return">${progress.length===stages.length?'Explore the lessons again':'Back to your lessons'}</button></section>`;$('#return').onclick=home}
+function complete(returnToMuseums){app.innerHTML=`<section class="completion"><div class="big">𓋹</div><div class="eyebrow" style="justify-content:center">${progress.length===stages.length?'Journey complete':'Your journey so far'}</div><h1>A new way to see the past.</h1><p>You’ve completed ${progress.length} of ${stages.length} stages. Keep looking closely: every line can be a clue to a sound, an object, or a story from ancient Egypt.</p>${returnToMuseums?'<button class="primary" id="more-museums">Choose another museum</button>':''}<button class="${returnToMuseums?'quiet':'primary'}" id="return">${progress.length===stages.length?'Explore the lessons again':'Back to your lessons'}</button></section>`;$('#return').onclick=home;if(returnToMuseums)$('#more-museums').onclick=returnToMuseums}
 function closeDialog(){$('#dialog').close()}
 $('#about-btn').onclick=()=>{$('#dialog-content').innerHTML='<div class="eyebrow">About this experience</div><h2>Ancient signs.<br>Hands-on discovery.</h2><p>This independent recreation is inspired by the six-stage Learn experience in Google Arts & Culture’s Fabricius. It is not affiliated with Google or the original project.</p><p>Explore tracing, drawing, identification, reconstruction, reading direction, and a simple meaning exercise. Drawings are compared locally with a guide; no machine learning service is used. Progress stays in this browser.</p><p>These introductory activities simplify a complex writing system. They are a starting point for discovery, not an academic translation tool.</p><p><a href="https://artsandculture.google.com/experiment/fabricius/gwHX41Sm0N7-Dw" target="_blank" rel="noreferrer">Visit the original Fabricius experiment</a></p><button id="reset" class="quiet">Reset lesson progress</button>';$('#reset').onclick=()=>{progress=[];save();closeDialog();home()};$('#dialog').showModal()};$('#menu-btn').onclick=()=>{$('#dialog-content').innerHTML=`<h2>Choose a lesson</h2><div class="lesson-grid">${cards()}</div>`;bindCards();$('#dialog').showModal()};$('.close').onclick=closeDialog;$('#dialog').onclick=e=>{if(e.target===$('#dialog'))closeDialog()};$('.brand').onclick=e=>{e.preventDefault();home()};$('#learn-nav').onclick=home;home();
