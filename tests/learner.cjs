@@ -7,27 +7,32 @@ const path=require('node:path');
  try{
  const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(process.env.BASE_URL || pathToFileURL(path.resolve(__dirname,'../dist/index.html')).href);
- await page.locator('[data-lesson="4"]').click();
- for(const [idx,expected] of ['rtl','ltr'].entries()){
-  const matrix=await page.locator('.reading-row > svg').first().evaluate(el=>getComputedStyle(el).transform);
-  assert.equal(matrix,idx?'matrix(-1, 0, 0, 1, 0, 0)':'none');
-  for(const [direction,stack] of [[false,false],[true,false],[false,true],[true,true]]){
-   await page.locator('input[value="'+(direction?expected:expected==='rtl'?'ltr':'rtl')+'"]').check();
-   await page.locator('input[value="'+(stack?'sun':'water')+'"]').check();
-   await page.getByRole('button',{name:'Check both choices'}).click();
-   const fb=await page.locator('#feedback').innerText();
-   assert.ok(fb.startsWith(direction?'Direction matches.':'Recheck the direction.'));
-   assert.ok(fb.includes(stack?'Stack order matches.':'Recheck the stack.'));
-   if(!idx&&direction&&!stack)assert.equal(fb,'Direction matches. The beaks point to the right edge, where this row begins. Recheck the stack. You chose water first, but the sun is above it.');
-   if(!idx)assert.equal(await page.locator('#next').isEnabled(),direction&&stack);
-  }
-  if(!idx)await page.locator('#other-row').click();
- }
- await page.locator('#next').click();
- for(const [label,prefix] of [['Water','Water fits the ripples beside the outlined sign.'],['Sun','Sun fits the round disk beside the outlined sign.'],['Life','Life matches the ankh.']]){
-  await page.getByRole('button',{name:label,exact:true}).click();
-  assert.ok((await page.locator('#feedback').innerText()).startsWith(prefix));assert.equal(await page.locator('#next').isEnabled(),label==='Life');
- }
+ assert.deepEqual(await page.locator('[data-lesson]').evaluateAll(bs=>bs.map(b=>b.dataset.lesson)),['4','5','6']);
+ await page.setViewportSize({width:390,height:844});await page.locator('#menu-btn').click();assert.deepEqual(await page.locator('#dialog [data-lesson]').locator('strong').allTextContents(),['Read order','Translating','Museums']);
+ await page.locator('#dialog .close').click();await page.setViewportSize({width:1024,height:800});await page.locator('#start').click();
+ assert.deepEqual(await page.locator('[data-section]').allTextContents().then(xs=>xs.map(s=>s.trim())),['Read order','Translating','Museums']);
+ assert.equal(await page.locator('#previous').count(),0);
+ const pick=(key,v)=>page.locator('[data-'+key+'="'+v+'"]').click();
+ const check=()=>page.locator('#check-row').click();
+ await pick('edge','right');await pick('clue',1);
+ assert.ok(await page.locator('#check-row').isDisabled());
+ await page.getByLabel('I’m guessing').check();await check();
+ assert.equal(await page.locator('#feedback').innerText(),'You found the starting point. Now look at the bird’s face. Which way is it facing?');
+ assert.equal(await page.locator('#next').isEnabled(),false);
+ assert.equal(await page.locator('[data-edge=right]').getAttribute('aria-pressed'),'true');
+ for(const clue of [0,2]){await pick('clue',clue);await check();assert.ok((await page.locator('#feedback').innerText()).includes('Both choices match.'))}
+ await page.locator('.advance-row').click();await pick('edge','right');await pick('clue',1);await check();
+ assert.ok((await page.locator('#feedback').innerText()).startsWith('The bird is a useful clue.'));
+ await pick('clue',0);await check();assert.ok((await page.locator('#feedback').innerText()).startsWith('Recheck both'));
+ await pick('edge','left');await pick('clue',1);await check();await page.locator('.advance-row').click();
+ await page.locator('.on-stone img').evaluate(el=>el.decode());await pick('edge','right');await pick('clue',2);await check();assert.ok(await page.locator('#next').isDisabled());
+ for(const clue of [0,1]){await pick('clue',clue);await check();assert.ok(await page.locator('#next').isEnabled());assert.ok((await page.locator('#feedback').innerText()).startsWith('Both choices match.'))}
+ await page.locator('#next').click();await page.locator('.name-visual img').evaluate(el=>el.decode());
+ await pick('meaning',0);assert.equal(await page.locator('#meaning-result').innerText(),'You identified the picture: a game board. Here it represents the sound “mn” in Amun’s name.');
+ assert.ok(await page.locator('.amun-mark').isVisible());assert.ok(await page.locator('.board-mark.answered').isVisible());assert.ok(await page.locator('#order-note').isVisible());
+ await page.locator('#own-words').fill('A board can write part of a name.');await page.locator('.self-check summary').click();assert.ok(await page.locator('.self-check details p').isVisible());assert.ok(await page.locator('#next').isDisabled());
+ await pick('meaning',2);assert.ok((await page.locator('#meaning-result').innerText()).startsWith('The outline can look like furniture.'));assert.ok(await page.locator('#next').isDisabled());
+ await pick('meaning',1);assert.ok(await page.locator('#next').isEnabled());assert.equal(await page.locator('#own-words').inputValue(),'A board can write part of a name.');
  await page.locator('#next').click();
  const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
  const mobile=await context.newPage();await mobile.goto(page.url());await mobile.locator('[data-lesson="6"]').tap();
@@ -70,18 +75,18 @@ const path=require('node:path');
    await activate(p.locator(k%2===0?'#choose-museum':'#back-museums'),true);assert.ok(await p.locator('[data-museum]').nth(k).evaluate(el=>el===document.activeElement));
   }
  }
- assert.equal(await page.locator('[data-section]').count(),7);
- assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('fabricius-learn-progress')).includes(6)),false);
+ assert.equal(await page.locator('[data-section]').count(),3);
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('fabricius-three-stage-progress')).includes(6)),false);
  await page.locator('[data-museum]').first().click();
  await page.locator('#finish-museums').click();
- assert.ok(await page.evaluate(()=>JSON.parse(localStorage.getItem('fabricius-learn-progress')).includes(6)));
+ assert.ok(await page.evaluate(()=>JSON.parse(localStorage.getItem('fabricius-three-stage-progress')).includes(6)));
  await page.locator('#more-museums').click();
  await page.locator('[data-museum]').nth(2).click();
  assert.equal(await page.locator('#museum-heading').innerText(),'Egyptian Museum');
  await page.locator('[data-section="6"]').click();
  await page.locator('[data-museum]').nth(1).click();
  assert.equal(await page.locator('#museum-heading').innerText(),'Victoria and Albert Museum');
- assert.ok(await page.evaluate(()=>JSON.parse(localStorage.getItem('fabricius-learn-progress')).includes(6)));
- assert.deepEqual(errors,[]);console.log('PASS: both row orientations × four outcomes, three meanings, all three entrances, return navigation, and all six photo cards by mouse, keyboard and emulated touch, stable overlays and source URLs.');
+ assert.ok(await page.evaluate(()=>JSON.parse(localStorage.getItem('fabricius-three-stage-progress')).includes(6)));
+ assert.deepEqual(errors,[]);console.log('PASS: three-stage navigation, partial evidence, both alternative photo clues, confidence, sound vs. object, self-reflection, all three entrances, return navigation, and all six photo cards by mouse, keyboard and emulated touch, stable overlays and source URLs.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

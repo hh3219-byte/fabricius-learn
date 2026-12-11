@@ -1,48 +1,78 @@
 let rowVariant=0;
-const meaningFeedback=[
-  'Life matches the ankh. Its loop, crossbar, and stem distinguish it from the disk and the ripples.',
-  'Sun fits the round disk beside the outlined sign. Look again at the outlined sign with a loop and crossbar.',
-  'Water fits the ripples beside the outlined sign. Look again at the outlined sign with a loop and crossbar.'
+const rows=[
+  {edge:'right',signs:['bird','sun','bird'],labels:['Bird on the left, beak pointing right','Round sun disk','Bird on the right, beak pointing right'],valid:[0,2]},
+  {edge:'left',signs:['water','bird','sun'],labels:['Water ripples','Bird with its beak pointing left','Round sun disk'],valid:[1]},
+  {edge:'right',photo:true,labels:['Left bird, facing right','Middle bird, facing right','Upright strokes'],valid:[0,1]}
 ];
 function judge(message,ok){
-  const box=$('#feedback');
-  box.className='feedback'+(ok?'':' error');
-  box.textContent=message;
-}
-function meaningPanel(){
-  return `<div class="translation"><div class="word-row meaning-row">
-    <div class="target-sign">${svg('ankh')}</div>${svg('sun')}${svg('water')}
-    </div></div><p class="exercise-text">What does the outlined sign mean?</p>
-    <div class="choices">${['Life','Sun','Water'].map((x,i)=>`<button class="choice" data-answer="${i}">${x}</button>`).join('')}</div>`;
+  const box=$('#feedback');box.className='feedback'+(ok?'':' error');box.textContent=message;
 }
 function readingPanel(){
-  const bird=svg('bird',rowVariant?'class="mirror"':'');
-  return `<div class="order-display reading-row" role="img" aria-label="Two birds with beaks pointing ${rowVariant?'left':'right'}, with a framed sun above water between them.">
-    ${bird}<div class="stack">${svg('sun')}${svg('water')}</div>${bird}</div>
-    <form id="read-form"><fieldset><legend>1. Which way across the row?</legend>
-    ${radios('direction',[['ltr','Left to right'],['rtl','Right to left']])}</fieldset>
-    <fieldset><legend>2. Which order inside the frame?</legend>
-    ${radios('stack',[['water','Water then sun'],['sun','Sun then water']])}</fieldset>
-    <div class="read-actions"><button class="primary">Check both choices</button>
-    <button type="button" class="quiet" id="other-row">Try the other row</button></div></form>`;
-}
-function radios(name,choices){
-  return choices.map(([value,label])=>`<label><input type="radio" name="${name}" value="${value}" required> ${label}</label>`).join('');
+  const r=rows[rowVariant];
+  const signs=r.labels.map((label,i)=>`<button type="button" data-clue="${i}" aria-label="${label}" aria-pressed="false">${r.photo?'':svg(r.signs[i],r.edge==='left'?'class="face-left"':'')}</button>`).join('');
+  return `<div class="read-practice"><div class="eyebrow">Practice ${rowVariant+1} of 3</div>
+    <p>${r.photo?'Read this detail from the Tetisheri Stela. Choose where to enter this section of the line.':'Read this horizontal practice row.'}</p>
+    <div class="read-strip ${r.photo?'on-stone':''}" role="group" aria-label="Choose one outlined sign as evidence">
+    ${r.photo?'<img src="read-row.jpg" alt="Carved row with two birds and upright strokes">':''}${signs}</div>
+    <div class="row-ends" role="group" aria-label="Select the starting end">${['left','right'].map(v=>`<button type="button" data-edge="${v}" aria-pressed="false">${v==='left'?'Left':'Right'} end</button>`).join('')}</div>
+    ${rowVariant===0?`<fieldset class="confidence"><legend>How confident are you? <small>Reflection only</small></legend>
+    ${['I’m sure','I’m unsure','I’m guessing'].map(v=>`<label><input type="radio" name="confidence"> ${v}</label>`).join('')}</fieldset>`:''}
+    <button id="check-row" class="primary" disabled>Check my two choices</button>
+    ${r.photo?'<small class="practice-credit">Egyptian Museum · Tetisheri Stela. Photo by Paul James Cowie, detail by JMCC1, further cropped. <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a></small>':''}</div>`;
 }
 function bindReading(){
-  $('#other-row').onclick=()=>{rowVariant=1-rowVariant;renderLesson();$('#read-form input').focus()};
-  const form=$('#read-form');
-  form.onchange=()=>{const box=$('#feedback');box.className='';box.textContent=''};
-  form.onsubmit=e=>{
-    e.preventDefault();
-    const data=new FormData(form),left=!!rowVariant;
-    const direction=data.get('direction')===(left?'ltr':'rtl'),stack=data.get('stack')==='sun';
-    const edge=left?'left':'right';
-    const across=direction?`Direction matches. The beaks point to the ${edge} edge, where this row begins.`:'Recheck the direction. Trace from the edge the beaks point toward.';
-    const inside=stack?'Stack order matches. The sun sits above the water.':'Recheck the stack. You chose water first, but the sun is above it.';
-    judge(across+' '+inside,direction&&stack);
-    if(direction&&stack)mark();
+  const check=$('#check-row'),panel=$('.read-practice'),r=rows[rowVariant];
+  const selected=key=>panel.querySelector('[data-'+key+'][aria-pressed="true"]');
+  function ready(){check.disabled=!selected('edge')||!selected('clue')||(rowVariant===0&&!panel.querySelector('input:checked'))}
+  for(const key of ['edge','clue'])panel.querySelectorAll('[data-'+key+']').forEach(b=>b.onclick=()=>{
+    panel.querySelectorAll('[data-'+key+']').forEach(x=>x.setAttribute('aria-pressed',String(b===x)));
+    $('#feedback').replaceChildren();$('#feedback').className='';ready();
+  });
+  panel.querySelectorAll('input').forEach(x=>x.onchange=ready);
+  check.onclick=()=>{
+    const edge=selected('edge').dataset.edge===r.edge,clue=r.valid.includes(Number(selected('clue').dataset.clue));
+    const message=edge&&clue?`Both choices match. The bird’s beak points ${r.edge}, so start at the ${r.edge} end.`:
+      edge?'You found the starting point. Now look at the bird’s face. Which way is it facing?':
+      clue?'The bird is a useful clue. Keep it selected and choose the end its beak points toward.':
+      'Recheck both choices. Find a face in the row, then start at the end it faces.';
+    judge(message,edge&&clue);
+    if(edge&&clue){
+      if(rowVariant===rows.length-1){mark();return}
+      const next=document.createElement('button');next.className='primary advance-row';next.textContent='Next practice item';
+      next.onclick=()=>{rowVariant++;renderLesson();$('.read-strip button').focus()};$('#feedback').append(next);
+    }
   };
+}
+const meaningFeedback=[
+  'You identified the picture: a game board. Here it represents the sound “mn” in Amun’s name.',
+  'Yes. The sign pictures a game board and writes the sound “mn” in Amun’s name.',
+  'The outline can look like furniture. It pictures a game board and writes the sound “mn” in Amun’s name.'
+];
+function meaningPanel(){
+  return `<div class="name-practice"><figure class="name-plate"><div class="name-visual">
+    <img src="tutankhamun.svg" alt="Vertical birth-name cartouche of Tutankhamun. Near the top, the game board has a row of pegs.">
+    <span class="board-mark" aria-hidden="true"></span><span class="amun-mark" hidden aria-hidden="true"></span></div>
+    <figcaption><strong>Tutankhamun’s birth name</strong><p>The rectangle with pegs near the top pictures a game board. Egyptian scribes could use a familiar picture to write part of a name.</p>
+    <button type="button" class="quiet" id="name-order" aria-expanded="false" aria-controls="order-note">Show the reading order</button>
+    <p id="order-note" hidden>The bracket marks Amun’s name. It is written at the top to honor the god. In the king’s name, read Tut and ankh below it, then return to Amun: Tut-ankh-Amun.</p></figcaption></figure>
+    <p><strong>What does the game-board sign represent here?</strong></p>
+    <div class="choices">${['A game being played','The sound “mn”','A table'].map((x,i)=>`<button class="choice" data-meaning="${i}">${x}</button>`).join('')}</div>
+    <div id="meaning-result" role="status"></div>
+    <section class="self-check" hidden><strong>Self-reflection · self-checked</strong>
+    <label for="own-words">What does the sign look like, and what does it write here? Say it aloud or write a sentence. Your explanation is not graded.</label><textarea id="own-words" rows="2"></textarea>
+    <details><summary>Compare with a model explanation</summary><p>I see a board with playing pieces. In Amun’s name I use it for the sound “mn.”</p></details></section></div>`;
+}
+function bindMeaning(){
+  const order=$('#name-order');
+  function showOrder(show){order.setAttribute('aria-expanded',String(show));order.textContent=show?'Hide the reading order':'Show the reading order';$('#order-note').hidden=!show;$('.amun-mark').hidden=!show}
+  order.onclick=()=>showOrder(order.getAttribute('aria-expanded')==='false');
+  document.querySelectorAll('[data-meaning]').forEach(b=>b.onclick=()=>{
+    const i=Number(b.dataset.meaning);
+    document.querySelectorAll('[data-meaning]').forEach(x=>x.classList.remove('selected','correct'));
+    b.classList.add(i===1?'correct':'selected');$('.board-mark').classList.add('answered');
+    const result=$('#meaning-result');result.className=i===1?'feedback':'feedback error';result.textContent=meaningFeedback[i];
+    showOrder(true);$('.self-check').hidden=false;if(i===1)mark();
+  });
 }
 const photoExamples=[
   {image:'544320.jpg',museum:museums[0],record:'https://www.metmuseum.org/art/collection/search/544320',scope:'Examine only the upper of these two lines.',alt:'Two horizontal lines carved on a stela. In the upper line, the birds have their beaks on the right.',size:'0 0 1650 310',back:'<rect x="1580" y="53" width="40" height="118"/><path class="reading-arrow" d="M1588 37 H1240 M1272 20 L1240 37 L1272 54"/><rect x="1170" y="56" width="112" height="111"/>',explanation:'Begin at the marked right edge of the upper line. The outlined bird faces that edge. The arrow shows how to read the line from right to left.',object:'Stela of the Steward Mentuwoser',credit:'12.184 · Gift of Edward S. Harkness, 1912 · The Met Open Access (CC0). Cropped and annotated.'},
