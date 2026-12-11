@@ -73,56 +73,15 @@ function renderMuseums() {
       <h1>Read a real inscription.</h1>
       ${photoCards()}
       <h2>Explore the collections.</h2>
-      <p class="lede">Keep looking. Explore Egyptian objects at The Met in New York, the V&amp;A in London, or the Egyptian Museum in Cairo.</p>
-      <div class="museum-picker" role="group" aria-label="Choose a museum">
-        ${museums.map(({ name, city }, index) => `
-          <button type="button" data-museum="${index}" aria-pressed="false">
-            <strong>${name}</strong><span>${city}</span>
-          </button>`).join('')}
-      </div>
-      <section id="museum-objects" aria-label="Selected museum objects"></section>
+      <p>Look for another inscription in one of these collections.</p>
+      <nav class="collection-links" aria-label="Museum collections">
+        ${museums.map(m=>`<a href="${m.url}" target="_blank" rel="noopener noreferrer">${m.name} · ${m.city}</a>`).join('')}
+      </nav>
+      <button class="primary museum-finish" id="finish-museums">Finish journey</button>
     </div>`;
   bindSectionNavigation();
   $('#all-lessons').onclick = home;
   bindPhotoCards();
-  const museumButtons = app.querySelectorAll('[data-museum]');
-  museumButtons.forEach(button => {
-    button.onclick = () => {
-      museumButtons.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
-      showMuseum(museums[Number(button.dataset.museum)]);
-    };
-  });
-}
-
-function showMuseum(museum) {
-  const exhibit = $('#museum-objects');
-  exhibit.innerHTML = `
-    <h2 tabindex="-1">${museum.name} · ${museum.city}</h2>
-    <div class="museum-objects">
-      ${museum.objects.map(object => `
-        <article class="museum-object">
-          <figure>
-            <img src="${object.image}" alt="${object.name}" referrerpolicy="no-referrer">
-            <figcaption>${object.credit || museum.name}</figcaption>
-          </figure>
-          <div class="object-caption">
-            <p class="object-date">${object.date}</p>
-            <h3>${object.name}</h3>
-            <p>${object.description}</p>
-            <a href="${object.source}" target="_blank" rel="noopener noreferrer">View museum record<span class="sr-only"> for ${object.name}</span></a>
-          </div>
-        </article>`).join('')}
-    </div>
-    <button class="primary museum-finish" id="finish-museums">Finish journey</button>`;
-  exhibit.querySelector('h2').focus({ preventScroll: true });
-  exhibit.querySelectorAll('img').forEach(image => {
-    image.addEventListener('error', () => {
-      const notice = document.createElement('p');
-      notice.className = 'museum-photo-notice';
-      notice.textContent = 'Photo unavailable. You can still see it in the museum record below.';
-      image.replaceWith(notice);
-    });
-  });
   $('#finish-museums').onclick = () => {
     if (!progress.includes(museumStageIndex)) {
       progress.push(museumStageIndex);

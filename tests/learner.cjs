@@ -18,12 +18,13 @@ const path=require('node:path');
    const fb=await page.locator('#feedback').innerText();
    assert.ok(fb.startsWith(direction?'Direction matches.':'Recheck the direction.'));
    assert.ok(fb.includes(stack?'Stack order matches.':'Recheck the stack.'));
+   if(!idx&&direction&&!stack)assert.equal(fb,'Direction matches. The beaks point to the right edge, where this row begins. Recheck the stack. You chose water first, but the sun is above it.');
    if(!idx)assert.equal(await page.locator('#next').isEnabled(),direction&&stack);
   }
   if(!idx)await page.locator('#other-row').click();
  }
  await page.locator('#next').click();
- for(const [label,prefix] of [['Water','Water fits the ripples.'],['Sun','Sun fits the round disk.'],['Life','Life matches the ankh.']]){
+ for(const [label,prefix] of [['Water','Water fits the ripples beside the outlined sign.'],['Sun','Sun fits the round disk beside the outlined sign.'],['Life','Life matches the ankh.']]){
   await page.getByRole('button',{name:label,exact:true}).click();
   assert.ok((await page.locator('#feedback').innerText()).startsWith(prefix));assert.equal(await page.locator('#next').isEnabled(),label==='Life');
  }
@@ -45,6 +46,14 @@ const path=require('node:path');
    }
   }
  }
+ assert.equal(await page.locator('[data-section]').count(),7);
+ assert.equal(await page.locator('.clue-overlay path.reading-arrow').count(),1);
+ assert.equal(await page.locator('.clue-overlay ellipse').count(),2);
+ assert.deepEqual(await page.locator('.collection-links a').evaluateAll(els=>els.map(el=>el.href)),['https://www.metmuseum.org/art/collection','https://collections.vam.ac.uk/','https://egyptianmuseumcairo.eg/the-collection/']);
+ assert.equal(await page.locator('[data-museum]').count(),0);
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('fabricius-learn-progress')).includes(6)),false);
+ await page.locator('#finish-museums').click();
+ assert.ok(await page.evaluate(()=>JSON.parse(localStorage.getItem('fabricius-learn-progress')).includes(6)));
  assert.deepEqual(errors,[]);console.log('PASS: both row orientations × four outcomes, three meanings, both photo cards by mouse, keyboard and emulated touch, stable overlays and source URLs.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
