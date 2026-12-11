@@ -65,33 +65,32 @@ function sectionNavigation() {
     </div>`;
 }
 
-function renderMuseums() {
-  app.innerHTML = `
-    <div class="workspace museum-workspace">
-      ${sectionNavigation()}
-      <div class="eyebrow">Stage 07 · Museums</div>
-      <h1>Read a real inscription.</h1>
-      ${photoCards()}
-      <h2>Explore the collections.</h2>
-      <p>Choose another inscription. Can you find a visual clue that tells you where to begin reading?</p>
-      <nav class="collection-links" aria-label="Museum collections">
-        ${museums.map(m=>`<a href="${m.url}" target="_blank" rel="noopener noreferrer">${m.name} · ${m.city}</a>`).join('')}
-      </nav>
-      <button class="primary museum-finish" id="finish-museums">Finish journey</button>
-    </div>`;
+function renderMuseums(selected=null){
+  const museum=museums[selected];
+  const entrance=`<h1>Explore the museums.</h1><p class="lede">Choose a museum to explore two inscriptions.</p>
+    <div class="museum-picker" role="group" aria-label="Choose a museum">
+    ${museums.map((m,i)=>`<button type="button" data-museum="${i}"><strong>${m.name}</strong><span>${m.city}</span></button>`).join('')}</div>`;
+  const activity=museum?`<button class="back" id="back-museums">Back to museums</button>
+    <h1 tabindex="-1" id="museum-heading">${museum.name}</h1>${photoCards(museum)}
+    <h2>Explore the collection.</h2><p>Choose another inscription. Can you find a visual clue that tells you where to begin reading?</p>
+    <nav class="collection-links" aria-label="Museum collection"><a href="${museum.url}" target="_blank" rel="noopener noreferrer">${museum.name} · ${museum.city}</a></nav>
+    <button class="primary museum-finish" id="finish-museums">Finish journey</button>`:'';
+  app.innerHTML=`<div class="workspace museum-workspace">${sectionNavigation()}<div class="eyebrow">Stage 07 · Museums</div>${museum?activity:entrance}</div>`;
   bindSectionNavigation();
-  $('#all-lessons').onclick = home;
+  $('#all-lessons').onclick=home;
+  if(!museum){
+    app.querySelectorAll('[data-museum]').forEach(b=>b.onclick=()=>{
+      renderMuseums(Number(b.dataset.museum));$('#museum-heading').focus();window.scrollTo({top:0});
+    });
+    return;
+  }
   bindPhotoCards();
-  $('#finish-museums').onclick = () => {
-    if (!progress.includes(museumStageIndex)) {
-      progress.push(museumStageIndex);
-      save();
-    }
-    complete();
-    window.scrollTo({ top: 0 });
+  $('#back-museums').onclick=()=>{renderMuseums();app.querySelector('[data-museum="'+selected+'"]').focus();window.scrollTo({top:0})};
+  $('#finish-museums').onclick=()=>{
+    if(!progress.includes(museumStageIndex)){progress.push(museumStageIndex);save()}
+    complete();window.scrollTo({top:0});
   };
 }
-
 function bindSectionNavigation() {
   app.querySelectorAll('[data-section]').forEach(button => {
     button.onclick = () => {
